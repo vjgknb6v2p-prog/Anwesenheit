@@ -5,7 +5,7 @@
  * (Exit 0). Sonst wird genau ein Admin mit zufälligem Einmalpasswort angelegt;
  * das Passwort wird EINMAL auf stdout ausgegeben und nirgends gespeichert
  * (in der DB liegt nur der Argon2id-Hash). `mustChangePassword=true` ist
- * gesetzt (siehe README — Passwort nach erstem Login ändern).
+ * gesetzt, wird von der App aber (noch) nicht erzwungen — siehe README.
  *
  * Aufruf:
  *   pnpm db:bootstrap-admin -- --email=admin@example.org
@@ -63,7 +63,7 @@ async function main() {
   console.log(`  E-Mail:         ${email}`);
   console.log(`  Einmalpasswort: ${oneTimePassword}`);
   console.log(
-    "Das Passwort wird nur dieses eine Mal angezeigt — sofort notieren und nach dem ersten Login ändern.",
+    "Das Passwort wird nur dieses eine Mal angezeigt — sofort notieren.",
   );
 }
 

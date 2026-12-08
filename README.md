@@ -142,13 +142,13 @@ Produktion gesperrt und würde alle Daten löschen). Die beiden Cron-Endpunkte l
 
 - E-Mail per `--email=<adresse>` oder `ADMIN_EMAIL`; optional `ADMIN_FIRST_NAME`/`ADMIN_LAST_NAME`.
 - Erzeugt ein zufälliges Einmalpasswort (24 Zeichen, `crypto.randomBytes`) und gibt es **einmal** auf
-  der Konsole aus; in der Datenbank liegt nur der Argon2id-Hash. Sofort notieren und nach dem ersten
-  Login ändern.
+  der Konsole aus; in der Datenbank liegt nur der Argon2id-Hash. Sofort notieren.
 - Idempotent: existiert bereits ein Admin, passiert nichts (Exit-Code 0). Eine bereits vergebene
   E-Mail eines Nicht-Admins wird nicht befördert, sondern mit Fehler abgelehnt.
 - Setzt `mustChangePassword=true`. Hinweis: Die App wertet dieses Feld derzeit nirgends aus (kein
-  erzwungener Passwortwechsel beim Login) — das Passwort daher selbst umgehend ändern bzw. über
-  „Passwort vergessen“ neu setzen.
+  erzwungener Passwortwechsel beim Login), und eine Passwortänderung im eingeloggten Zustand gibt es
+  nicht. Ein neues Passwort lässt sich nur über „Passwort vergessen“ setzen; da die App E-Mails
+  derzeit nur über den `ConsoleMailer` ausgibt (kein SMTP), steht der Reset-Link im Server-Log.
 
 ### Produktions-Variablen
 
