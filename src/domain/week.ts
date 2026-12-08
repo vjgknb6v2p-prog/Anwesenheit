@@ -17,13 +17,13 @@ export interface WeekRange {
  */
 export function getWeekRange(referenceDate: Date, weekOffset = 0): WeekRange {
   const zoned = toZonedTime(referenceDate, APP_TIMEZONE);
-  const isoWeekday = ((zoned.getUTCDay() + 6) % 7) + 1; // Montag=1 … Sonntag=7
-  zoned.setUTCDate(zoned.getUTCDate() - (isoWeekday - 1) + weekOffset * 7);
-  zoned.setUTCHours(0, 0, 0, 0);
+  const isoWeekday = ((zoned.getDay() + 6) % 7) + 1; // Montag=1 … Sonntag=7
+  zoned.setDate(zoned.getDate() - (isoWeekday - 1) + weekOffset * 7);
+  zoned.setHours(0, 0, 0, 0);
   const from = fromZonedTime(zoned, APP_TIMEZONE);
 
   const zonedEnd = new Date(zoned);
-  zonedEnd.setUTCDate(zonedEnd.getUTCDate() + 7);
+  zonedEnd.setDate(zonedEnd.getDate() + 7);
   const to = fromZonedTime(zonedEnd, APP_TIMEZONE);
 
   return { from, to };

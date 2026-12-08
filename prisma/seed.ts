@@ -4,6 +4,10 @@
  * prisma/seed.ts." — dieses Skript ist entsprechend die einzige Stelle, an
  * der Beispiel-Namen, -E-Mails und -Historien vorkommen.
  *
+ * ACHTUNG: löscht alle Daten und legt Demo-Konten mit festem Passwort an.
+ * Läuft nur gegen lokale Datenbanken und außerhalb von Produktion
+ * (src/lib/seed-guard.ts); Ausnahme nur mit ALLOW_DEMO_SEED=1.
+ *
  * Aufruf: `pnpm db:seed` (führt intern `prisma db seed` aus, siehe
  * package.json → "prisma.seed").
  */
@@ -13,6 +17,7 @@ import {
   type AbsenceReason,
 } from "../src/domain/absence-reason";
 import { hashPassword } from "../src/lib/password";
+import { assertSeedAllowed } from "../src/lib/seed-guard";
 
 const db = new PrismaClient();
 
@@ -98,6 +103,9 @@ function buildHistoricalAbsence({ userId }: HistoricalAbsenceInput) {
 }
 
 async function main() {
+  // Produktionssperre — VOR jedem Datenbankzugriff (Skript löscht alle Daten).
+  assertSeedAllowed();
+
   console.log("Lösche vorhandene Daten …");
   await db.auditLog.deleteMany();
   await db.notification.deleteMany();

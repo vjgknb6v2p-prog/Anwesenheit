@@ -81,7 +81,7 @@ export function toWochenberichtViewData(
   const weekStartZoned = toZonedTime(data.week.from, APP_TIMEZONE);
   const byDay = Array.from({ length: 7 }, (_, i) => {
     const dayZoned = new Date(weekStartZoned);
-    dayZoned.setUTCDate(dayZoned.getUTCDate() + i);
+    dayZoned.setDate(dayZoned.getDate() + i);
     const dayStart = fromZonedTime(dayZoned, APP_TIMEZONE);
     return {
       label: `${WEEKDAY_LABELS[i]}, ${formatDate(dayStart)}`,

@@ -41,8 +41,8 @@ export function buildWeekdayHourHeatmap(
       continue;
     }
     const zoned = toZonedTime(absence.checkedOutAt, APP_TIMEZONE);
-    const weekday = (zoned.getUTCDay() + 6) % 7; // Montag=0 … Sonntag=6
-    const hour = zoned.getUTCHours();
+    const weekday = (zoned.getDay() + 6) % 7; // Montag=0 … Sonntag=6
+    const hour = zoned.getHours();
     const key = `${weekday}-${hour}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }

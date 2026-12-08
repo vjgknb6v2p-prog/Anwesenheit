@@ -70,12 +70,13 @@ Die App läuft danach unter <http://localhost:3000>.
 
 Zusätzlich (ab Phase 1, Prisma):
 
-| Befehl             | Zweck                                                     |
-| ------------------ | --------------------------------------------------------- |
-| `pnpm db:generate` | Prisma Client generieren                                  |
-| `pnpm db:migrate`  | Neue Migration erstellen (Entwicklung)                    |
-| `pnpm db:push`     | Bestehende Migrationen anwenden (`prisma migrate deploy`) |
-| `pnpm db:seed`     | `prisma/seed.ts` ausführen                                |
+| Befehl                    | Zweck                                                     |
+| ------------------------- | --------------------------------------------------------- |
+| `pnpm db:generate`        | Prisma Client generieren                                  |
+| `pnpm db:migrate`         | Neue Migration erstellen (Entwicklung)                    |
+| `pnpm db:push`            | Bestehende Migrationen anwenden (`prisma migrate deploy`) |
+| `pnpm db:seed`            | Demo-Daten (nur lokal, in Produktion gesperrt)            |
+| `pnpm db:bootstrap-admin` | Erst-Admin mit Einmalpasswort anlegen (Produktion)        |
 
 ## Umgebungsvariablen
 
@@ -93,10 +94,23 @@ erreichbare PostgreSQL-16-Instanz benötigt. Zwei Betriebsarten:
 1. Repository importieren, alle Variablen aus `.env.example` in den Projekt-Einstellungen setzen
    (insbesondere `DATABASE_URL` einer erreichbaren Postgres-Instanz, z. B. Vercel Postgres/Neon/
    Supabase — `docker-compose.yml` ist nur für die lokale Entwicklung gedacht).
-2. Vor dem ersten Deploy einmalig `pnpm db:push && pnpm db:seed` gegen die Ziel-Datenbank ausführen
-   (lokal mit der Produktions-`DATABASE_URL` in der Umgebung, oder als einmaliger CI-Schritt) —
+2. Vor dem ersten Deploy einmalig das Schema und den Erst-Admin anlegen — lokal mit der
+   Produktions-`DATABASE_URL` in der Umgebung (oder als einmaliger CI-Schritt):
+
+   ```bash
+   pnpm db:push                                              # Migrationen anwenden
+   pnpm db:bootstrap-admin -- --email=admin@example.org      # Erst-Admin (siehe unten)
+   ```
+
+   **Niemals `pnpm db:seed` gegen Produktion ausführen:** das Seed-Skript löscht alle Daten und
+   legt Demo-Konten mit öffentlich bekanntem Passwort an. Es bricht daher bei `NODE_ENV=production`,
+   `VERCEL_ENV=production` oder einer `DATABASE_URL` ab, die nicht auf `localhost`/`127.0.0.1`/
+   einen Docker-Host (`db`, `postgres`, `host.docker.internal`) zeigt — nur `ALLOW_DEMO_SEED=1`
+   hebt die Sperre bewusst auf (z. B. für eine Staging-Datenbank).
+
    `pnpm build` führt bewusst **keine** Migration aus, damit ein fehlgeschlagener Build niemals ein
    Schema halb migriert zurücklässt.
+
 3. `vercel.json` (bereits im Repo-Root vorhanden) registriert die beiden Cron-Jobs aus den
    Abschnitten [Cron-Tick](#cron-tick-erinnerungen--sammelmeldung) und
    [Cron-Cleanup](#cron-cleanup-aufbewahrungsfrist) — nichts weiter zu tun, außer `CRON_SECRET`
@@ -110,7 +124,7 @@ erreichbare PostgreSQL-16-Instanz benötigt. Zwei Betriebsarten:
 docker compose up -d          # PostgreSQL 16
 pnpm install --prod=false     # Build braucht Dev-Dependencies (TypeScript, Tailwind, …)
 pnpm db:push                  # bestehende Migrationen anwenden
-pnpm db:seed                  # nur beim allerersten Deploy / für Demo-Daten
+pnpm db:bootstrap-admin -- --email=admin@example.org   # nur beim allerersten Deploy
 pnpm build
 pnpm start                    # Next.js-Produktionsserver, Standardport 3000
 ```
@@ -119,8 +133,40 @@ Für den Dauerbetrieb `pnpm start` unter einem Prozess-Supervisor laufen lassen 
 Service analog zu den Timer-Beispielen unten, oder `pm2 start pnpm -- start`) und dahinter einen
 Reverse Proxy mit TLS (nginx/Caddy) betreiben — die in `next.config.ts` gesetzte
 `Strict-Transport-Security`-Header wirkt nur über HTTPS. Bei Schema-Änderungen in künftigen Releases
-vor jedem Neustart erneut `pnpm db:push` ausführen (nicht `pnpm db:seed`, das würde erneut
-Demo-Daten anlegen). Die beiden Cron-Endpunkte laufen selbstgehostet über systemd-Timer, siehe unten.
+vor jedem Neustart erneut `pnpm db:push` ausführen (nicht `pnpm db:seed` — das ist in
+Produktion gesperrt und würde alle Daten löschen). Die beiden Cron-Endpunkte laufen selbstgehostet über systemd-Timer, siehe unten.
+
+### Erst-Admin anlegen (`db:bootstrap-admin`)
+
+`prisma/bootstrap-admin.ts` legt den ersten Administrator an, ohne Demo-Daten:
+
+- E-Mail per `--email=<adresse>` oder `ADMIN_EMAIL`; optional `ADMIN_FIRST_NAME`/`ADMIN_LAST_NAME`.
+- Erzeugt ein zufälliges Einmalpasswort (24 Zeichen, `crypto.randomBytes`) und gibt es **einmal** auf
+  der Konsole aus; in der Datenbank liegt nur der Argon2id-Hash. Sofort notieren.
+- Idempotent: existiert bereits ein Admin, passiert nichts (Exit-Code 0). Eine bereits vergebene
+  E-Mail eines Nicht-Admins wird nicht befördert, sondern mit Fehler abgelehnt.
+- Setzt `mustChangePassword=true`. Hinweis: Die App wertet dieses Feld derzeit nirgends aus (kein
+  erzwungener Passwortwechsel beim Login), und eine Passwortänderung im eingeloggten Zustand gibt es
+  nicht. Ein neues Passwort lässt sich nur über „Passwort vergessen“ setzen; da die App E-Mails
+  derzeit nur über den `ConsoleMailer` ausgibt (kein SMTP), steht der Reset-Link im Server-Log.
+
+### Produktions-Variablen
+
+Namen siehe [`.env.example`](./.env.example); Werte nur in den Projekt-Einstellungen (Vercel) bzw. der
+Server-Umgebung setzen, nie ins Repository:
+
+| Variable                       | Pflicht | Zweck                                                            |
+| ------------------------------ | ------- | ---------------------------------------------------------------- |
+| `DATABASE_URL`                 | ja      | Verbindung zur Produktions-Postgres-Instanz                      |
+| `AUTH_SECRET`                  | ja      | Auth.js-Signaturschlüssel (`openssl rand -base64 33`)            |
+| `CRON_SECRET`                  | ja      | Absicherung der Cron-Endpunkte                                   |
+| `APP_URL`                      | ja      | Basis-URL für Links in E-Mails/Benachrichtigungen                |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Push    | Web-Push-Public-Key (landet im Client-Bundle)                    |
+| `VAPID_PRIVATE_KEY`            | Push    | Web-Push-Private-Key (nur serverseitig)                          |
+| `VAPID_SUBJECT`                | Push    | Kontakt (`mailto:…`) für Web Push                                |
+| `SMTP_HOST`/`PORT`/`USER`/…    | nein    | in `.env.example` vorgesehen, vom Code derzeit nicht ausgewertet |
+| `POSTGRES_USER`/`PASSWORD`/…   | nein    | nur für das lokale `docker-compose.yml`, nicht für Vercel        |
+| `ALLOW_DEMO_SEED`              | nie     | nur bewusst für Nicht-Produktions-Datenbanken (siehe oben)       |
 
 ## Cron-Tick (Erinnerungen & Sammelmeldung)
 
