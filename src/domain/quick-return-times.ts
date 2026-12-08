@@ -9,9 +9,10 @@ import { fromZonedTime, toZonedTime } from "date-fns-tz";
  *
  * Alle Zeitangaben sind Europe/Berlin-Wanduhrzeiten (Abschnitt 2: DB speichert
  * UTC, Anzeige/Eingabe in Europe/Berlin). Diese Funktion ist rein (gegebenes
- * `now` → deterministisches Ergebnis) und nutzt ausschließlich UTC-Getter/
- * -Setter auf dem von `toZonedTime` verschobenen Datum, damit das Ergebnis
- * unabhängig von der Systemzeitzone des ausführenden Prozesses ist.
+ * `now` → deterministisches Ergebnis) und nutzt ausschließlich die lokalen Getter/
+ * -Setter auf dem von `toZonedTime` verschobenen Datum (dessen lokale Felder
+ * tragen die Berlin-Wanduhrzeit; `fromZonedTime` liest sie genauso zurück),
+ * damit das Ergebnis unabhängig von der Systemzeitzone des Prozesses ist.
  */
 export const APP_TIMEZONE = "Europe/Berlin";
 
@@ -27,15 +28,15 @@ function atLocalTime(
   dayOffset: number,
 ): Date {
   const zoned = toZonedTime(reference, APP_TIMEZONE);
-  zoned.setUTCDate(zoned.getUTCDate() + dayOffset);
-  zoned.setUTCHours(hours, minutes, 0, 0);
+  zoned.setDate(zoned.getDate() + dayOffset);
+  zoned.setHours(hours, minutes, 0, 0);
   return fromZonedTime(zoned, APP_TIMEZONE);
 }
 
 function formatLocalTime(date: Date): string {
   const zoned = toZonedTime(date, APP_TIMEZONE);
-  const hh = zoned.getUTCHours().toString().padStart(2, "0");
-  const mm = zoned.getUTCMinutes().toString().padStart(2, "0");
+  const hh = zoned.getHours().toString().padStart(2, "0");
+  const mm = zoned.getMinutes().toString().padStart(2, "0");
   return `${hh}:${mm}`;
 }
 
@@ -71,7 +72,7 @@ function subtractMinutes(
 
 function nextSunday18Uhr(now: Date): Date {
   const zonedNow = toZonedTime(now, APP_TIMEZONE);
-  const daysUntilSunday = (7 - zonedNow.getUTCDay()) % 7;
+  const daysUntilSunday = (7 - zonedNow.getDay()) % 7;
   let candidate = atLocalTime(now, 18, 0, daysUntilSunday);
   if (candidate.getTime() <= now.getTime()) {
     candidate = atLocalTime(now, 18, 0, daysUntilSunday + 7);

@@ -63,19 +63,19 @@ function excludeCancelled(
 /**
  * Beginn des Buckets (Tag/Woche/Monat), zu dem `date` in `Europe/Berlin`
  * gehört — als tatsächlicher UTC-Zeitpunkt. Analog zum Muster in
- * `quick-return-times.ts`: UTC-Getter/-Setter auf dem per `toZonedTime`
- * verschobenen Datum, damit das Ergebnis unabhängig von der Systemzeitzone
+ * `quick-return-times.ts`: lokale Getter/-Setter auf dem per
+ * `toZonedTime` verschobenen Datum, damit das Ergebnis unabhängig von der Systemzeitzone
  * des ausführenden Prozesses ist. Wochen beginnen montags (ISO).
  */
 function periodStart(date: Date, granularity: StatsGranularity): Date {
   const zoned = toZonedTime(date, APP_TIMEZONE);
   if (granularity === "month") {
-    zoned.setUTCDate(1);
+    zoned.setDate(1);
   } else if (granularity === "week") {
-    const isoWeekday = ((zoned.getUTCDay() + 6) % 7) + 1; // Montag=1 … Sonntag=7
-    zoned.setUTCDate(zoned.getUTCDate() - (isoWeekday - 1));
+    const isoWeekday = ((zoned.getDay() + 6) % 7) + 1; // Montag=1 … Sonntag=7
+    zoned.setDate(zoned.getDate() - (isoWeekday - 1));
   }
-  zoned.setUTCHours(0, 0, 0, 0);
+  zoned.setHours(0, 0, 0, 0);
   return fromZonedTime(zoned, APP_TIMEZONE);
 }
 

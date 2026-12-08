@@ -5,7 +5,7 @@ import { getWeekRange } from "./week";
 
 function isoWeekdayInBerlin(date: Date): number {
   const zoned = toZonedTime(date, APP_TIMEZONE);
-  return ((zoned.getUTCDay() + 6) % 7) + 1; // Montag=1 … Sonntag=7
+  return ((zoned.getDay() + 6) % 7) + 1; // Montag=1 … Sonntag=7
 }
 
 describe("getWeekRange", () => {
@@ -45,8 +45,8 @@ describe("getWeekRange", () => {
     // Derselbe Kalendertag in Europe/Berlin.
     const fromZoned = toZonedTime(from, APP_TIMEZONE);
     const referenceZoned = toZonedTime(reference, APP_TIMEZONE);
-    expect(fromZoned.getUTCFullYear()).toBe(referenceZoned.getUTCFullYear());
-    expect(fromZoned.getUTCMonth()).toBe(referenceZoned.getUTCMonth());
-    expect(fromZoned.getUTCDate()).toBe(referenceZoned.getUTCDate());
+    expect(fromZoned.getFullYear()).toBe(referenceZoned.getFullYear());
+    expect(fromZoned.getMonth()).toBe(referenceZoned.getMonth());
+    expect(fromZoned.getDate()).toBe(referenceZoned.getDate());
   });
 });
