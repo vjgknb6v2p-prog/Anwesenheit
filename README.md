@@ -111,10 +111,14 @@ erreichbare PostgreSQL-16-Instanz benötigt. Zwei Betriebsarten:
    `pnpm build` führt bewusst **keine** Migration aus, damit ein fehlgeschlagener Build niemals ein
    Schema halb migriert zurücklässt.
 
-3. `vercel.json` (bereits im Repo-Root vorhanden) registriert die beiden Cron-Jobs aus den
-   Abschnitten [Cron-Tick](#cron-tick-erinnerungen--sammelmeldung) und
-   [Cron-Cleanup](#cron-cleanup-aufbewahrungsfrist) — nichts weiter zu tun, außer `CRON_SECRET`
-   in den Projekt-Einstellungen zu setzen.
+3. `vercel.json` (bereits im Repo-Root vorhanden) registriert den täglichen
+   [Cron-Cleanup](#cron-cleanup-aufbewahrungsfrist). Den
+   [Cron-Tick](#cron-tick-erinnerungen--sammelmeldung) alle 5 Minuten übernimmt der GitHub-Actions-
+   Workflow `.github/workflows/cron-tick.yml`, weil der Vercel-Hobby-Plan nur tägliche Cron-Jobs
+   erlaubt (ein `*/5`-Eintrag in `vercel.json` lässt dort **jedes Deployment sofort fehlschlagen**).
+   Zu tun: `CRON_SECRET` in den Vercel-Projekt-Einstellungen setzen und im GitHub-Repository unter
+   _Settings → Secrets and variables → Actions_ die Secrets `APP_URL` und `CRON_SECRET` (derselbe
+   Wert) anlegen. Mit Vercel Pro kann der Tick stattdessen wieder in `vercel.json` stehen.
 4. Deploy auslösen (Push auf den verknüpften Branch bzw. `vercel deploy --prod`). Vercel führt
    `pnpm build` automatisch aus.
 
@@ -180,16 +184,16 @@ Header `x-cron-secret`:
 curl -H "x-cron-secret: $CRON_SECRET" https://<domain>/api/v1/cron/tick
 ```
 
-**Vercel Cron** (`vercel.json` im Projekt-Root):
+**Vercel-Hosting (Hobby-Plan): GitHub Actions** — `.github/workflows/cron-tick.yml` ruft den Tick
+alle 5 Minuten mit `x-cron-secret` auf (Secrets `APP_URL`, `CRON_SECRET`; ohne Secrets wird der Lauf
+übersprungen, manuell startbar über _Run workflow_). GitHub startet geplante Läufe teils einige
+Minuten verspätet und pausiert sie nach 60 Tagen ohne Repo-Aktivität; wegen der Idempotenz ist das
+unkritisch, verzögert aber Erinnerungen entsprechend. Alternativ ein externer Dienst wie
+cron-job.org mit demselben Header.
 
-```json
-{
-  "crons": [{ "path": "/api/v1/cron/tick", "schedule": "*/5 * * * *" }]
-}
-```
-
-Vercel Cron sendet automatisch einen `Authorization: Bearer $CRON_SECRET`-Header an über
-`vercel.json` verwaltete Cron-Jobs — `isCronAuthorized()` (`src/lib/cron-auth.ts`) akzeptiert
+**Vercel Pro:** Der Tick kann wieder direkt in `vercel.json` stehen
+(`{ "path": "/api/v1/cron/tick", "schedule": "*/5 * * * *" }`). Vercel Cron sendet automatisch
+`Authorization: Bearer $CRON_SECRET` — `isCronAuthorized()` (`src/lib/cron-auth.ts`) akzeptiert
 sowohl diesen als auch `x-cron-secret` (für selbstgehostete Aufrufer mit freier Header-Wahl, z. B.
 den systemd-Timer unten).
 

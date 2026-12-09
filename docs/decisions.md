@@ -810,3 +810,17 @@ must-revalidate` aus, was für personalisierte/sitzungsabhängige Inhalte korrek
 zeigt, dass das in Produktion mit ~10–30 ms ohnehin kein spürbares Problem ist — der Trade-off
 (kein Caching für personalisierte Shortcuts vs. keine Personalisierung) lohnt sich hier nicht,
 zugunsten von Cache-Fähigkeit auf die Personalisierung zu verzichten.
+
+## Cron-Tick über GitHub Actions statt Vercel Cron (Hobby-Plan)
+
+**Anlass:** Seit dem 24.09.2026 schlug jedes Vercel-Deployment sofort fehl. Der Status-Link der
+fehlgeschlagenen Deployments verweist auf die Vercel-Doku „Cron Jobs: Usage and Pricing“: Der
+Hobby-Plan erlaubt nur Cron-Jobs, die höchstens einmal täglich laufen; der Eintrag
+`/api/v1/cron/tick` mit `*/5 * * * *` in `vercel.json` blockiert damit das gesamte Deployment.
+
+**Entscheidung:** `vercel.json` enthält nur noch den täglichen `/api/v1/cron/cleanup`. Der Tick
+läuft über `.github/workflows/cron-tick.yml` (Schedule `*/5 * * * *`, Header `x-cron-secret`,
+Secrets `APP_URL` und `CRON_SECRET`). Verworfen: Tick auf täglich reduzieren (Erinnerungen und
+Überfälligkeitsmeldungen wären wertlos), Vercel Pro (Kosten; bleibt als Option, dann kann der Tick
+zurück in `vercel.json`). Verspätete oder doppelte Läufe von GitHub Actions sind unkritisch, weil der
+Tick über den Unique-Index `[userId, type, sourceId]` idempotent ist.

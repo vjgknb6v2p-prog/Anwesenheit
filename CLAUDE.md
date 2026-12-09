@@ -158,7 +158,8 @@ src/
     beurlaubungsschein-view.tsx (Druckansicht, "use client", window.print()),
     wochenbericht-view.tsx (Druckansicht mit Wochen-Navigation, "use client")
 next.config.ts         # Security-Header (CSP, HSTS, X-Frame-Options, …)
-vercel.json             # Vercel-Cron-Jobs (Cron-Tick alle 5 Min., Cron-Cleanup täglich 3 Uhr)
+vercel.json             # Vercel-Cron: nur Cron-Cleanup täglich 3 Uhr (Hobby-Plan erlaubt nur tägliche Crons)
+.github/workflows/cron-tick.yml  # Cron-Tick alle 5 Min. per GitHub Actions (Secrets APP_URL, CRON_SECRET)
   auth.ts              # Auth.js v5: Credentials-Provider + Prisma/Argon2
   auth.config.ts       # Edge-taugliche Basis (pages, authorized/jwt/session-Callbacks,
                        # PUBLIC_PATHS inkl. PWA-Assets + /api/v1/cron)

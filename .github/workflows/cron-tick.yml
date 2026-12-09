@@ -1,0 +1,45 @@
+# Ruft alle 5 Minuten /api/v1/cron/tick auf (Erinnerungen, Überfälligkeit, Sammelmeldung).
+#
+# Warum nicht Vercel Cron: Der Vercel-Hobby-Plan erlaubt nur tägliche Cron-Jobs. Ein
+# "*/5 * * * *"-Eintrag in vercel.json lässt jedes Deployment sofort fehlschlagen
+# (siehe docs/decisions.md, "Cron-Tick über GitHub Actions"). Der tägliche Cleanup bleibt
+# in vercel.json.
+#
+# Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
+#   APP_URL      Basis-URL der Produktion, z. B. https://anwesenheit-one.vercel.app
+#   CRON_SECRET  derselbe Wert wie die Env-Variable CRON_SECRET in Vercel
+#
+# Hinweise: GitHub startet geplante Workflows nach Last verzögert (typisch wenige Minuten)
+# und pausiert sie nach 60 Tagen ohne Repo-Aktivität. Der Tick ist idempotent (DB-Unique-Index),
+# verspätete oder doppelte Aufrufe sind daher unkritisch.
+name: Cron-Tick
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cron-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Tick aufrufen
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::APP_URL oder CRON_SECRET nicht gesetzt - Tick übersprungen."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --retry 2 --retry-delay 10 \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            "${APP_URL%/}/api/v1/cron/tick"
